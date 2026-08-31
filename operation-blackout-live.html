@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operation Blackout — Live</title>
+<style>
+  :root{
+    --bg: #0a0d10;
+    --panel: #12161b;
+    --panel-alt: #171d24;
+    --panel-raised: #1c232b;
+    --line: #232b33;
+    --line-strong: #303a44;
+    --text: #dbe3e8;
+    --text-dim: #8894a0;
+    --text-faint: #566270;
+    --white: #f4f6f7;
+    --red: #ff5a5a;
+    --red-dim: #4a2226;
+    --amber: #ffab4a;
+    --amber-dim: #4a3620;
+    --blue: #4ea8ff;
+    --blue-dim: #1f3348;
+    --green: #4fdb9a;
+    --green-dim: #16352a;
+    --magenta: #ff4fa3;
+    --magenta-dim: #401c30;
+    --mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh;}
+  body{ background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 42px 42px;
+    background-attachment: fixed;
+    background-color: var(--bg);
+    background-blend-mode: normal;
+  }
+  body::before{content:''; position:fixed; inset:0; background:radial-gradient(ellipse at 50% 0%, rgba(20,26,32,0.9), var(--bg) 65%); pointer-events:none; z-index:0;}
+  #app{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:20px 20px 60px;}
+  ::selection{background:var(--amber); color:#000;}
+  ::-webkit-scrollbar{width:8px; height:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--line-strong); border-radius:4px;}
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:var(--panel); border:1px solid var(--line); border-radius:10px; margin-bottom:18px; flex-wrap:wrap; gap:10px;}
+  .brand{display:flex; align-items:center; gap:10px;}
+  .brand .dot{width:9px; height:9px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); flex-shrink:0;}
+  .brand .dot.paused{background:var(--amber); box-shadow:0 0 8px var(--amber);}
+  .brand .dot.setup{background:var(--text-faint); box-shadow:none;}
+  .brand .dot.ended{background:var(--red); box-shadow:0 0 8px var(--red);}
+  .brand h1{font-family:var(--mono); font-size:15px; letter-spacing:2px; font-weight:700; color:var(--white); text-transform:uppercase;}
+  .brand .sub{font-family:var(--mono); font-size:10px; color:var(--text-faint); letter-spacing:1px; margin-top:2px;}
+  .topbar-right{display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:11px; color:var(--text-dim);}
+  .role-pill{padding:4px 10px; border-radius:20px; border:1px solid var(--line-strong); text-transform:uppercase; letter-spacing:1px; font-size:10px;}
+  .role-pill.white{color:var(--white); border-color:#4a5460;}
+  .role-pill.red{color:var(--magenta); border-color:var(--magenta-dim); background:rgba(255,79,163,0.06);}
+  .role-pill.blue{color:var(--blue); border-color:var(--blue-dim); background:rgba(78,168,255,0.06);}
+  .btn{font-family:var(--mono); font-size:11px; letter-spacing:0.5px; text-transform:uppercase; padding:8px 14px; border-radius:6px; border:1px solid var(--line-strong); background:var(--panel-alt); color:var(--text); cursor:pointer; transition:all .12s ease;}
+  .btn:hover{border-color:var(--text-dim); background:var(--panel-raised);}
+  .btn:active{transform:scale(0.98);}
+  .btn:disabled{opacity:0.35; cursor:not-allowed;}
+  .btn.primary{background:var(--green-dim); border-color:var(--green); color:var(--green);}
+  .btn.primary:hover{background:rgba(79,219,154,0.18);}
+  .btn.danger{background:var(--red-dim); border-color:var(--red); color:var(--red);}
+  .btn.danger:hover{background:rgba(255,90,90,0.18);}
+  .btn.amber{background:var(--amber-dim); border-color:var(--amber); color:var(--amber);}
+  .btn.magenta{background:var(--magenta-dim); border-color:var(--magenta); color:var(--magenta);}
+  .btn.magenta:hover{background:rgba(255,79,163,0.18);}
+  .btn.small{padding:5px 10px; font-size:10px;}
+  .btn.block{width:100%;}
+  .info-btn{font-family:var(--mono); font-size:9px; letter-spacing:.5px; text-transform:uppercase; padding:4px 8px; border-radius:5px; border:1px solid var(--line-strong); background:transparent; color:var(--text-dim); cursor:pointer;}
+  .info-btn:hover{border-color:var(--blue); color:var(--blue);}
+  .learning-modal{position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72);}
+  .learning-modal .modal-card{width:min(720px,100%); max-height:85vh; overflow:auto; background:var(--panel); border:1px solid var(--line-strong); border-radius:12px; box-shadow:0 20px 80px rgba(0,0,0,.55); padding:20px;}
+  .learning-modal .modal-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px;}
+  .learning-modal h3{font-size:18px; color:var(--white);}
+  .learning-modal .section{margin-top:14px; padding-top:14px; border-top:1px solid var(--line);}
+  .learning-modal .section-label{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:6px;}
+  .learning-modal p{font-size:13px; color:var(--text-dim); line-height:1.6;}
+  .resource-links{display:flex; flex-wrap:wrap; gap:8px;}
+  .resource-links a{font-family:var(--mono); font-size:10px; color:var(--blue); text-decoration:none; border:1px solid var(--blue-dim); background:rgba(78,168,255,.05); padding:7px 9px; border-radius:6px;}
+  .resource-links a:hover{border-color:var(--blue); background:rgba(78,168,255,.1);}
+
+  /* ---- LANDING ---- */
+  .landing{padding:60px 10px 20px; text-align:center;}
+  .landing h1{font-family:var(--mono); font-size:34px; letter-spacing:6px; color:var(--white); text-transform:uppercase;}
+  .landing .tagline{font-family:var(--mono); font-size:12px; color:var(--text-faint); letter-spacing:2px; margin-top:10px; text-transform:uppercase;}
+  .role-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:48px;}
+  @media(max-width:760px){.role-grid{grid-template-columns:1fr;}}
+  .role-card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:26px 20px; text-align:left; cursor:pointer; transition:all .15s ease; position:relative; overflow:hidden;}
+  .role-card:hover{border-color:var(--line-strong); background:var(--panel-alt); transform:translateY(-2px);}
+  .role-card .tag{font-family:var(--mono); font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--text-faint); margin-bottom:14px; display:block;}
+  .role-card h3{font-size:19px; color:var(--white); margin-bottom:8px; font-weight:600;}
+  .role-card p{font-size:13px; color:var(--text-dim); line-height:1.55;}
+  .role-card.white{border-top:2px solid #6b7684;}
+  .role-card.red{border-top:2px solid var(--magenta);}
+  .role-card.blue{border-top:2px solid var(--blue);}
+
+  .join-box{max-width:380px; margin:40px auto 0; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:22px;}
+  .join-box label{display:block; font-family:var(--mono); font-size:10px; color:var(--text-faint); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; text-align:left;}
+  .join-box input{width:100%; background:var(--panel-alt); border:1px solid var(--line-strong); color:var(--white); font-family:var(--mono); font-size:14px; padding:10px 12px; border-radius:6px; margin-bottom:14px;}
+  .join-box input:focus{outline:none; border-color:var(--blue);}
+
+  textarea.field{width:100%; background:var(--panel-alt); border:1px solid var(--line-strong); color:var(--white); font-family:var(--sans); font-size:13px; padding:10px 12px; border-radius:6px; resize:vertical; min-height:74px; line-height:1.5;}
+  textarea.field:focus{outline:none; border-color:var(--blue);}
+  input.field{width:100%; background:var(--panel-alt); border:1px solid var(--line-strong); color:var(--white); font-family:var(--sans); font-size:13px; padding:9px 12px; border-radius:6px;}
+  input.field:focus{outline:none; border-color:var(--blue);}
+  .field-label{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin:10px 0 5px; display:block;}
+  .field-hint{font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-top:4px;}
+  .field-err{font-family:var(--mono); font-size:10px; color:var(--red); margin-top:4px;}
+  .inline-form{background:var(--panel-raised); border:1px solid var(--line-strong); border-radius:8px; padding:14px; margin-top:8px;}
+
+  .inject-card{background:var(--panel-alt); border:1px solid var(--magenta-dim); border-left:3px solid var(--magenta); border-radius:8px; padding:12px 14px; margin-bottom:10px;}
+  .inject-card .title{font-size:13.5px; font-weight:600; color:var(--white); margin-bottom:4px;}
+  .inject-card .prompt{font-size:12.5px; color:var(--text-dim); line-height:1.55; margin-bottom:8px;}
+  .badge-answered{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--green); background:var(--green-dim); padding:2px 8px; border-radius:4px;}
+  .response-item{border-bottom:1px solid var(--line); padding:9px 0; font-size:12px;}
+  .response-item .meta{font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-bottom:3px;}
+  .response-item .body{color:var(--text-dim); line-height:1.5;}
+
+  /* ---- LAYOUT ---- */
+  .grid2{display:grid; grid-template-columns:1.4fr 1fr; gap:16px; align-items:start;}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr;}}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px;}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;}
+  .panel-head h2{font-family:var(--mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--text-dim);}
+  .panel-head h2 .n{color:var(--white);}
+
+  .statgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-bottom:6px;}
+  .stat{background:var(--panel-alt); border:1px solid var(--line); border-radius:8px; padding:12px 14px;}
+  .stat .label{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:6px;}
+  .stat .val{font-family:var(--mono); font-size:22px; font-weight:700; color:var(--white);}
+  .stat .val.red{color:var(--red);}
+  .stat .val.amber{color:var(--amber);}
+  .stat .val.green{color:var(--green);}
+
+  /* progress */
+  .stagebar{display:flex; gap:3px; margin:10px 0 4px;}
+  .stagebar .seg{flex:1; height:7px; border-radius:3px; background:var(--line);}
+  .stagebar .seg.done{background:var(--magenta);}
+  .stagebar .seg.current{background:var(--amber); animation:pulse 1.4s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:0.45;}}
+
+  .stagelist{display:flex; flex-direction:column; gap:6px;}
+  .stage-row{display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px; border:1px solid var(--line); background:var(--panel-alt); font-size:12.5px;}
+  .stage-row .idx{font-family:var(--mono); font-size:10px; color:var(--text-faint); width:20px; flex-shrink:0;}
+  .stage-row .name{flex:1; color:var(--text-dim);}
+  .stage-row.done{border-color:var(--magenta-dim);}
+  .stage-row.done .name{color:var(--white);}
+  .stage-row.done .idx{color:var(--magenta);}
+  .stage-row.next{border-color:var(--amber); background:rgba(255,171,74,0.06);}
+  .stage-row.next .name{color:var(--white); font-weight:600;}
+  .stage-row .cat{font-family:var(--mono); font-size:9px; letter-spacing:0.5px; text-transform:uppercase; color:var(--text-faint); flex-shrink:0;}
+
+  /* alerts / log */
+  .alert{border-radius:8px; padding:12px 14px; margin-bottom:8px; border:1px solid var(--line); background:var(--panel-alt); border-left-width:3px;}
+  .alert.critical{border-left-color:var(--red); background:rgba(255,90,90,0.05);}
+  .alert.high{border-left-color:var(--amber); background:rgba(255,171,74,0.05);}
+  .alert.medium{border-left-color:var(--blue); background:rgba(78,168,255,0.05);}
+  .alert.low{border-left-color:var(--green); background:rgba(79,219,154,0.05);}
+  .alert-top{display:flex; align-items:center; gap:8px; margin-bottom:5px; flex-wrap:wrap;}
+  .sev-badge{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; padding:2px 7px; border-radius:4px; font-weight:700;}
+  .sev-badge.critical{background:var(--red-dim); color:var(--red);}
+  .sev-badge.high{background:var(--amber-dim); color:var(--amber);}
+  .sev-badge.medium{background:var(--blue-dim); color:var(--blue);}
+  .sev-badge.low{background:var(--green-dim); color:var(--green);}
+  .alert-title{font-size:13.5px; font-weight:600; color:var(--white);}
+  .alert-time{font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-left:auto;}
+  .alert-desc{font-size:12.5px; color:var(--text-dim); line-height:1.5;}
+  .empty{font-family:var(--mono); font-size:11px; color:var(--text-faint); text-align:center; padding:30px 10px; letter-spacing:0.5px;}
+
+  .log-entry{font-family:var(--mono); font-size:11px; color:var(--text-dim); padding:7px 10px; border-bottom:1px solid var(--line); display:flex; gap:10px;}
+  .log-entry .t{color:var(--text-faint); flex-shrink:0;}
+  .log-entry.action{color:var(--blue);}
+  .log-entry.system{color:var(--text-faint);}
+
+  /* evidence */
+  .evgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px;}
+  .ev-card{background:var(--panel-alt); border:1px solid var(--line); border-radius:8px; padding:14px 12px; cursor:pointer; text-align:center; transition:all .12s;}
+  .ev-card:hover{border-color:var(--blue); background:rgba(78,168,255,0.06);}
+  .ev-card .icon{font-family:var(--mono); font-size:20px; margin-bottom:6px; color:var(--blue);}
+  .ev-card .name{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-dim);}
+  .ev-card.locked{opacity:0.3; cursor:not-allowed;}
+  .ev-detail{margin-top:10px; background:var(--panel-alt); border:1px solid var(--blue-dim); border-radius:8px; padding:14px 16px;}
+  .ev-detail .src{font-family:var(--mono); font-size:10px; color:var(--blue); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;}
+  .ev-detail p{font-size:13px; color:var(--text); line-height:1.6; white-space:pre-line;}
+
+  /* actions */
+  .actgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px;}
+  .act-card{background:var(--panel-alt); border:1px solid var(--line); border-radius:8px; padding:12px; text-align:left; cursor:pointer;}
+  .act-card:hover{border-color:var(--green); background:rgba(79,219,154,0.06);}
+  .act-card .name{font-size:12.5px; font-weight:600; color:var(--white); margin-bottom:6px;}
+  .act-card .delta{font-family:var(--mono); font-size:10px; color:var(--text-faint); display:flex; gap:8px;}
+  .act-card .delta .sec{color:var(--green);}
+  .act-card .delta .cont{color:var(--amber);}
+  .act-card.taken{opacity:0.45;}
+
+  table.scoretable{width:100%; border-collapse:collapse; font-size:12.5px;}
+  table.scoretable th{font-family:var(--mono); font-size:9px; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); text-align:left; padding:8px 10px; border-bottom:1px solid var(--line-strong);}
+  table.scoretable td{padding:9px 10px; border-bottom:1px solid var(--line); color:var(--text);}
+  table.scoretable tr:hover td{background:var(--panel-alt);}
+
+  .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--panel-raised); border:1px solid var(--line-strong); padding:10px 18px; border-radius:8px; font-family:var(--mono); font-size:12px; color:var(--white); z-index:50; box-shadow:0 4px 20px rgba(0,0,0,0.4);}
+
+  .switch-role{background:none; border:none; color:var(--text-faint); font-family:var(--mono); font-size:10px; text-decoration:underline; cursor:pointer; letter-spacing:0.5px;}
+  .switch-role:hover{color:var(--text);}
+
+  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap;}
+</style>
+</head><body>
+<style>
+  .conn-dot{width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:5px;}
+  .conn-dot.connected{background:var(--green); box-shadow:0 0 6px var(--green);}
+  .conn-dot.connecting{background:var(--amber); box-shadow:0 0 6px var(--amber);}
+  .conn-dot.disconnected{background:var(--red); box-shadow:0 0 6px var(--red);}
+  .conn-label{font-family:var(--mono); font-size:10px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.5px;}
+  .apibase-box{max-width:420px; margin:0 auto 32px; text-align:left;}
+  .apibase-box label{display:block; font-family:var(--mono); font-size:10px; color:var(--text-faint); letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;}
+  .apibase-box input{width:100%; background:var(--panel-alt); border:1px solid var(--line-strong); color:var(--white); font-family:var(--mono); font-size:13px; padding:9px 12px; border-radius:6px;}
+  .apibase-box input:focus{outline:none; border-color:var(--blue);}
+  .apibase-status{font-family:var(--mono); font-size:10px; margin-top:6px;}
+  .apibase-status.ok{color:var(--green);}
+  .apibase-status.bad{color:var(--red);}
+  .err-banner{background:var(--red-dim); border:1px solid var(--red); color:var(--red); font-family:var(--mono); font-size:11px; padding:9px 12px; border-radius:7px; margin-bottom:14px;}
+  .award-row{display:flex; gap:6px; align-items:center; margin-top:8px;}
+  .award-row input{width:60px; background:var(--panel-alt); border:1px solid var(--line-strong); color:var(--white); font-family:var(--mono); font-size:12px; padding:5px 8px; border-radius:5px;}
+</style>
+<div id="app"></div>
+
+<script>
+/* ============ CONFIG ============ */
+let apiBase = 'http://localhost:8000';
+let ws = null;
+let connStatus = 'disconnected'; // connecting | connected | disconnected
+
+/* ============ STATIC DATA (mirrors backend app/seed.py) ============ */
+const STAGES = [
+  {id:'phishing', name:'Phishing email sent', cat:'initial access'},
+  {id:'cred', name:'Credential compromise', cat:'initial access'},
+  {id:'login', name:'Suspicious cloud login', cat:'cloud access'},
+  {id:'iam', name:'IAM principal created', cat:'persistence'},
+  {id:'privesc', name:'Privilege escalation', cat:'privilege escalation'},
+  {id:'ec2', name:'Compute access', cat:'lateral movement'},
+  {id:'cloudtrail', name:'Logging disabled', cat:'defense evasion'},
+  {id:'data', name:'Data access', cat:'collection'},
+  {id:'backup', name:'Backup deletion attempt', cat:'impact'},
+  {id:'ransomware', name:'Ransomware deployed', cat:'impact'},
+];
+const BLUE_ACTIONS = [
+  {id:'disable_account', label:'Disable account', sec:15, cont:-5},
+  {id:'rotate_creds', label:'Rotate credentials', sec:20, cont:-10},
+  {id:'isolate_endpoint', label:'Isolate endpoint', sec:15, cont:-15},
+  {id:'block_ip', label:'Block source IP', sec:10, cont:0},
+  {id:'disable_vpn', label:'Disable VPN access', sec:20, cont:-30},
+  {id:'preserve_evidence', label:'Preserve evidence', sec:10, cont:0},
+  {id:'restore_backup', label:'Restore from backup', sec:25, cont:-10},
+  {id:'notify_legal', label:'Notify legal', sec:5, cont:-5},
+  {id:'notify_ceo', label:'Notify executive team', sec:5, cont:-5},
+];
+
+const BLUE_ACTION_LEARNING = {
+  disable_account:{what:'Immediately stops the affected identity from continuing normal access.',when:'Use when compromise is strongly suspected, especially before persistence or lateral movement can continue.',example:'Okta described suspending the affected support account and terminating active sessions as an early containment measure.',refs:[['Okta incident timeline','https://www.okta.com/en-gb/blog/company-and-culture/oktas-investigation-of-the-january-2022-compromise/']]},
+  rotate_creds:{what:'Replaces potentially exposed passwords, keys or tokens so stolen credentials become less useful.',when:'Use after credential exposure is suspected, ideally with session revocation and a review of where the credential was used.',example:'Credential rotation and revocation are standard containment steps after identity compromise.',refs:[['MITRE — Cloud Accounts mitigations','https://attack.mitre.org/techniques/T1078/004/']]},
+  isolate_endpoint:{what:'Cuts a suspicious endpoint off from normal network communication while keeping it available for investigation.',when:'Use when EDR or other evidence suggests malware, credential theft or active lateral movement.',example:'Ransomware response guidance commonly recommends isolating affected systems to stop spread while investigators scope the incident.',refs:[['CISA — StopRansomware','https://www.cisa.gov/stopransomware']]},
+  block_ip:{what:'Adds a network control that rejects traffic from a known malicious source.',when:'Useful when the source is confidently malicious; do not treat IP blocking as a complete identity control.',example:'Okta shared suspicious IP indicators with the affected provider during its 2022 investigation.',refs:[['Okta incident timeline','https://www.okta.com/en-gb/blog/company-and-culture/oktas-investigation-of-the-january-2022-compromise/']]},
+  disable_vpn:{what:'Removes a remote-access path that may be abused by compromised credentials.',when:'Use when a VPN account, profile or gateway is the suspected entry path.',example:'Colonial Pipeline disabled the legacy VPN profile involved in its 2021 ransomware intrusion.',refs:[['U.S. Congress — Colonial Pipeline hearing','https://www.congress.gov/event/117th-congress/house-event/LC66855/text']]},
+  preserve_evidence:{what:'Protects logs, system state and other evidence needed to reconstruct the incident.',when:'Do this early and carefully so containment does not unnecessarily destroy evidence.',example:'AWS highlights durable, centralized CloudTrail logs as valuable for forensic investigations.',refs:[['AWS — CloudTrail security best practices','https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html']]},
+  restore_backup:{what:'Uses a known-good recovery copy to restore availability after destructive activity.',when:'Use after containment and validation; restoring too early can reintroduce an attacker or corrupted state.',example:'CISA ransomware guidance emphasizes resilient backups and recovery planning.',refs:[['CISA — StopRansomware','https://www.cisa.gov/stopransomware']]},
+  notify_legal:{what:'Brings legal, privacy and compliance stakeholders into the response.',when:'Escalate when personal data, regulated systems, contractual obligations or material impact may be involved.',example:'Major breach responses routinely involve legal and privacy teams to coordinate notification and evidence handling.',refs:[['CISA — Incident Response Plan Basics','https://www.cisa.gov/resources-tools/resources/incident-response-plan-basics']]},
+  notify_ceo:{what:'Escalates the incident to executive leadership for business and risk decisions.',when:'Use when the incident is material, operationally disruptive, safety-relevant or likely to require major business decisions.',example:'The Colonial Pipeline response required executive-level decisions about shutdown, recovery and external coordination.',refs:[['U.S. Congress — Colonial Pipeline hearing','https://www.congress.gov/event/117th-congress/house-event/LC66855/text']]}
+};
+
+const EV_ICON = {email:'@', slack:'#', cloud:'~', iam:'&', github:'<>', endpoint:'>_', siem:'::', files:'[]'};
+
+/* ============ RUNTIME STATE ============ */
+let role = null;
+let session = null;       // {token, role, team_id, team_name}
+let teamName = null;
+let data = {phase:'setup', alerts:[], scoreboard:[], myActions:[], injects:[], injectResponses:[], reports:[], allActions:[], teamsOverview:[], techniques:null, redScore:null};
+let selectedTeamId = null;   // Red Team's chosen target
+let selectedTechniqueId = null;
+let evidenceCache = {};
+let learningModal = null;
+let expandedEvidence = null;
+let activeActionForm = null;
+let activeInjectForm = null;
+let connError = null;
+let pollTimer = null;
+
+function wordCount(s){ return (s||'').trim().split(/\s+/).filter(Boolean).length; }
+function fmtTime(iso){ const d = new Date(iso); return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'}); }
+function clamp(n,lo,hi){ return Math.max(lo, Math.min(hi, n)); }
+
+/* ============ API ============ */
+async function apiFetch(path, opts={}){
+  const headers = Object.assign({}, opts.headers || {});
+  if(session && session.token) headers['X-Session-Token'] = session.token;
+  if(opts.body) headers['Content-Type'] = 'application/json';
+  let res;
+  try{
+    res = await fetch(apiBase + path, Object.assign({}, opts, {headers}));
+  }catch(e){
+    throw new Error('Cannot reach API at ' + apiBase + ' — is the backend running?');
+  }
+  if(!res.ok){
+    let msg = res.status + ' ' + res.statusText;
+    try{ const j = await res.json(); if(j.detail) msg = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail); }catch(e){}
+    throw new Error(msg);
+  }
+  if(res.status === 204) return null;
+  return res.json();
+}
+
+async function checkHealth(){
+  try{ await apiFetch('/health'); return true; }catch(e){ return false; }
+}
+
+function connectWS(){
+  try{
+    const wsUrl = apiBase.replace(/^http/, 'ws') + '/ws';
+    connStatus = 'connecting';
+    ws = new WebSocket(wsUrl);
+    ws.onopen = ()=>{ connStatus = 'connected'; connError = null; renderConnBadgeOnly(); };
+    ws.onclose = ()=>{ connStatus = 'disconnected'; renderConnBadgeOnly(); setTimeout(()=>{ if(session) connectWS(); }, 4000); };
+    ws.onerror = ()=>{};
+    ws.onmessage = ()=>{ refreshAll(); };
+  }catch(e){ connStatus = 'disconnected'; }
+}
+
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(refreshAll, 5000);
+}
+
+async function refreshAll(){
+  if(!session) return;
+  try{
+    const incident = await apiFetch('/incident/state');
+    data.phase = incident.phase;
+
+    data.scoreboard = await apiFetch('/scoreboard');
+    data.injects = await apiFetch('/injects');
+    data.alerts = await apiFetch('/alerts');   // blue: own team only (server-scoped). white/red: all teams.
+
+    if(role === 'blue'){
+      data.myActions = await apiFetch('/actions/mine');
+    }
+    if(role === 'white' || role === 'red'){
+      data.teamsOverview = await apiFetch('/incident/teams-overview');
+      try{ data.redScore = await apiFetch('/incident/red-score'); }catch(e){ data.redScore = null; }
+      if(role === 'red' && selectedTeamId){
+        try{ data.techniques = await apiFetch('/incident/techniques?team_id=' + encodeURIComponent(selectedTeamId)); }
+        catch(e){ data.techniques = null; }
+      }
+    }
+    if(role === 'white'){
+      data.injectResponses = await apiFetch('/injects/responses');
+      data.reports = await apiFetch('/reports');
+      data.allActions = await apiFetch('/actions/all');
+    }
+    connError = null;
+  }catch(e){
+    connError = e.message;
+  }
+  render();
+}
+
+/* ============ MUTATIONS ============ */
+
+async function doJoin(joinRole, joinTeamName, joinPasscode){
+  try{
+    const body = {role: joinRole};
+    if(joinRole === 'blue') body.team_name = joinTeamName;
+    if(joinRole === 'white' || joinRole === 'red') body.passcode = joinPasscode;
+    const res = await apiFetch('/auth/join', {method:'POST', body: JSON.stringify(body)});
+    session = res;
+    role = joinRole;
+    teamName = res.team_name || null;
+    connectWS();
+    startPolling();
+    await refreshAll();
+  }catch(e){
+    toast('Could not join: ' + e.message);
+    role = null;
+    render();
+  }
+}
+
+async function setPhase(action){
+  try{
+    await apiFetch('/incident/' + action, {method:'POST'});
+    await refreshAll();
+  }catch(e){ toast(e.message); }
+}
+
+async function resetAll(){
+  if(!confirm('Reset the entire simulation? This clears all team scores, alerts, and progress.')) return;
+  try{
+    await apiFetch('/incident/reset', {method:'POST'});
+    toast('Simulation reset');
+    await refreshAll();
+  }catch(e){ toast(e.message); }
+}
+
+async function selectTarget(teamId){
+  selectedTeamId = teamId;
+  selectedTechniqueId = null;
+  data.techniques = null;
+  await refreshAll();
+}
+
+async function attemptAttack(teamId, techniqueId){
+  try{
+    const res = await apiFetch('/incident/advance', {method:'POST', body: JSON.stringify({team_id: teamId, technique_id: techniqueId})});
+    toast(res.message || (res.success ? 'Success' : 'Attempt failed'));
+    selectedTechniqueId = null;
+    await refreshAll();
+  }catch(e){ toast(e.message); }
+}
+
+async function applyBlueAction(actionId, justification){
+  if(wordCount(justification) < 12){ toast('Justification needs at least 12 words'); return; }
+  try{
+    await apiFetch('/actions', {method:'POST', body: JSON.stringify({action_key: actionId, justification})});
+    toast('Action logged');
+    activeActionForm = null;
+    await refreshAll();
+  }catch(e){ toast(e.message); }
+}
+
+async function sendInject(title, prompt){
+  if(!title.trim() || !prompt.trim()){ toast('Fill in both fields'); return; }
+  try{
+    await apiFetch('/injects', {method:'POST', body: JSON.stringify({title: title.trim(), prompt: prompt.trim()})});
+    toast('Inject sent to all teams');
+    await refreshAll();
+  }catch(e){ toast(e.message); }
+}
+
+async function respondToInject(injectId, response){
+  if(wordCount(response) < 20){ toast('Response needs at least 20 words'); return; }
+  try{
+    await apiFetch('/injects/respond', {method:'POST', body: JSON.stringify({inject_id: injectId, response})});
+    toast('Response submitted');
+    activeInjectForm = null;
+    await refreshAll();
+  }catch(e){ toast(e.message); }
+}
+
+async function submitReport(rootCause, timeline, recommendations){
+  if(wordCount(rootCause) < 15 || wordCount(timeline) < 15 || wordCount(recommendations) < 15){
+    toast('Each section needs at least 15 words'); return;
+  }
+  try{
+    await apiFetch('/reports', {method:'POST', body: JSON.stringify({
+      root_cause: rootCause, timeline_summary: timeline, recommendations
+    })});
+    toast('Incident report submitted');
+    await refreshAll();
+  }catch(e){ toast(e.message); }
+}
+
+async function awardBonus(kind, id, delta){
+  try{
+    let path;
+    if(kind === 'action') path = `/actions/${id}/review`;
+    else if(kind === 'inject') path = `/injects/responses/${id}/score`;
+    else if(kind === 'report') path = `/reports/${id}/score`;
+    await apiFetch(path, {method:'POST', body: JSON.stringify({score_delta: delta})});
+    toast(`Awarded ${delta >= 0 ? '+' : ''}${delta}`);
+    await refreshAll();
+  }catch(e){ toast(e.message); }
+}
+
+async function openEvidence(key){
+  const unlocked = new Set(data.alerts.map(a=>a.evidence_key));
+  if(!unlocked.has(key)){ toast('Not unlocked yet'); return; }
+  if(expandedEvidence === key){ expandedEvidence = null; render(); return; }
+  if(!evidenceCache[key]){
+    try{ evidenceCache[key] = await apiFetch('/evidence/' + key); }
+    catch(e){ toast(e.message); return; }
+  }
+  expandedEvidence = key;
+  render();
+}
+
+/* ============ UI HELPERS ============ */
+function toast(msg){
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 2600);
+}
+
+function renderConnBadgeOnly(){
+  const el = document.getElementById('connBadge');
+  if(el) el.outerHTML = connBadgeHtml();
+}
+function connBadgeHtml(){
+  const label = {connected:'Live', connecting:'Connecting', disconnected:'Offline'}[connStatus];
+  return `<span id="connBadge" class="conn-label"><span class="conn-dot ${connStatus}"></span>${label}</span>`;
+}
+
+/* ============ RENDER ROOT ============ */
+function render(){
+  const app = document.getElementById('app');
+  if(!role){ app.innerHTML = renderLanding(); attachLandingEvents(); return; }
+  if(role === 'blue' && !teamName){ app.innerHTML = renderJoin(); attachJoinEvents(); return; }
+  if((role === 'white' || role === 'red') && !session){ app.innerHTML = renderPasscode(); attachPasscodeEvents(); return; }
+
+  let body = '';
+  if(role === 'white') body = renderWhite();
+  else if(role === 'red') body = renderRed();
+  else if(role === 'blue') body = renderBlue();
+
+  app.innerHTML = renderTopbar() + (connError ? `<div class="err-banner">${connError}</div>` : '') + body + renderLearningModal();
+  attachCommonEvents();
+  attachLearningModalEvents();
+  if(role === 'white') attachWhiteEvents();
+  if(role === 'red') attachRedEvents();
+  if(role === 'blue') attachBlueEvents();
+}
+
+function phaseLabel(){ return {setup:'Standby', live:'Live', paused:'Paused', ended:'Debrief'}[data.phase] || data.phase; }
+function phaseDotClass(){ return {setup:'setup', live:'', paused:'paused', ended:'ended'}[data.phase] || ''; }
+
+function renderTopbar(){
+  const rolePill = role === 'white' ? '<span class="role-pill white">White team</span>'
+    : role === 'red' ? '<span class="role-pill red">Red team</span>'
+    : `<span class="role-pill blue">Blue team — ${teamName}</span>`;
+  return `
+  <div class="topbar">
+    <div class="brand">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="dot ${phaseDotClass()}"></span>
+          <h1>Operation Blackout</h1>
+        </div>
+        <div class="sub">Incident status: ${phaseLabel()}</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      ${connBadgeHtml()}
+      ${rolePill}
+      <button class="switch-role" id="switchRoleBtn">switch role</button>
+    </div>
+  </div>`;
+}
+
+/* ============ LANDING / JOIN ============ */
+function renderLanding(){
+  return `
+  <div class="landing">
+    <h1>Operation Blackout</h1>
+    <div class="tagline">Live incident response exercise</div>
+    <div class="apibase-box">
+      <label>Backend API address</label>
+      <input id="apiBaseInput" type="text" value="${apiBase}" autocomplete="off" />
+      <div class="apibase-status" id="apiBaseStatus"></div>
+    </div>
+    <div class="role-grid">
+      <div class="role-card white" data-role="white">
+        <span class="tag">Control · passcode required</span>
+        <h3>White team</h3>
+        <p>Run the exercise. Start and pause the incident, send injects, review team reports, and monitor every team's score. Organizers only.</p>
+      </div>
+      <div class="role-card red" data-role="red">
+        <span class="tag">Attack</span>
+        <h3>Red team</h3>
+        <p>Advance the incident through each stage of the attack. Every Blue team sees the alert the moment you trigger it.</p>
+      </div>
+      <div class="role-card blue" data-role="blue">
+        <span class="tag">Defend</span>
+        <h3>Blue team</h3>
+        <p>Watch the alert feed, investigate the evidence, justify every response action, and write the final incident report.</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+function attachLandingEvents(){
+  const input = document.getElementById('apiBaseInput');
+  input.addEventListener('change', async ()=>{
+    apiBase = input.value.trim().replace(/\/$/, '');
+    const statusEl = document.getElementById('apiBaseStatus');
+    statusEl.textContent = 'Checking...';
+    statusEl.className = 'apibase-status';
+    const ok = await checkHealth();
+    statusEl.textContent = ok ? 'Connected' : 'Could not reach this address';
+    statusEl.className = 'apibase-status ' + (ok ? 'ok' : 'bad');
+  });
+  document.querySelectorAll('.role-card').forEach(card=>{
+    card.addEventListener('click', async ()=>{
+      apiBase = input.value.trim().replace(/\/$/, '') || apiBase;
+      const r = card.dataset.role;
+      if(r === 'blue' || r === 'white' || r === 'red'){ role = r; render(); return; }
+      role = r;
+      render();
+      await doJoin(r, null);
+    });
+  });
+}
+
+function renderJoin(){
+  return `
+  <div class="join-box">
+    <label>Team name</label>
+    <input id="teamInput" type="text" placeholder="e.g. Team Alpha" autocomplete="off" />
+    <button class="btn primary block" id="joinBtn">Join exercise</button>
+    <div style="margin-top:14px; text-align:center;">
+      <button class="switch-role" id="backBtn">back</button>
+    </div>
+  </div>`;
+}
+
+function attachJoinEvents(){
+  const input = document.getElementById('teamInput');
+  input.focus();
+  const doJoinClick = async ()=>{
+    const val = input.value.trim();
+    if(!val){ toast('Enter a team name first'); return; }
+    await doJoin('blue', val);
+  };
+  document.getElementById('joinBtn').addEventListener('click', doJoinClick);
+  input.addEventListener('keydown', e=>{ if(e.key === 'Enter') doJoinClick(); });
+  document.getElementById('backBtn').addEventListener('click', ()=>{ role = null; render(); });
+}
+
+function renderPasscode(){
+  const isRed = role === 'red';
+  return `
+  <div class="join-box">
+    <label>${isRed ? 'Red Team passcode' : 'Organizer passcode'}</label>
+    <input id="passcodeInput" type="password" placeholder="${isRed ? 'Enter the Red Team exercise password' : 'Ask the event lead for this'}" autocomplete="off" />
+    <button class="btn ${isRed ? 'magenta' : 'primary'} block" id="passcodeJoinBtn">${isRed ? 'Enter Red Team' : 'Enter White Team control'}</button>
+    <div class="field-hint" style="margin-top:10px;">${isRed ? 'Red Team access is restricted to authorised exercise participants.' : 'White Team has full exercise control.'}</div>
+    <div style="margin-top:14px; text-align:center;">
+      <button class="switch-role" id="passcodeBackBtn">back</button>
+    </div>
+  </div>`;
+}
+
+function attachPasscodeEvents(){
+  const input = document.getElementById('passcodeInput');
+  input.focus();
+  const doPasscodeJoin = async ()=>{
+    const val = input.value;
+    if(!val){ toast('Enter the passcode'); return; }
+    await doJoin(role, null, val);
+  };
+  document.getElementById('passcodeJoinBtn').addEventListener('click', doPasscodeJoin);
+  input.addEventListener('keydown', e=>{ if(e.key === 'Enter') doPasscodeJoin(); });
+  document.getElementById('passcodeBackBtn').addEventListener('click', ()=>{ role = null; render(); });
+}
+
+function attachCommonEvents(){
+  document.getElementById('switchRoleBtn').addEventListener('click', ()=>{
+    role = null; teamName = null; session = null; expandedEvidence = null;
+    if(pollTimer) clearInterval(pollTimer);
+    if(ws) ws.close();
+    connStatus = 'disconnected';
+    render();
+  });
+}
+
+/* ============ WHITE TEAM ============ */
+function renderWhite(){
+  const teamRows = data.scoreboard;
+  const overview = data.teamsOverview || [];
+  const timeline = []
+    .concat(data.alerts.map(a=>({ts:a.created_at, kind:'alert', text:`${a.team} — [${a.severity.toUpperCase()}] ${a.title}`})))
+    .concat((data.allActions||[]).map(a=>({ts:a.created_at, kind:'action', text:`${a.team} — ${a.label}`})))
+    .sort((a,b)=> new Date(b.ts) - new Date(a.ts));
+
+  return `
+  <div class="grid2">
+    <div>
+      <div class="panel">
+        <div class="panel-head"><h2>Incident control</h2></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          ${data.phase === 'setup' ? '<button class="btn primary" id="startBtn">Start incident</button>' : ''}
+          ${data.phase === 'live' ? '<button class="btn amber" id="pauseBtn">Pause</button>' : ''}
+          ${data.phase === 'paused' ? '<button class="btn primary" id="resumeBtn">Resume</button>' : ''}
+          ${(data.phase === 'live' || data.phase === 'paused') ? '<button class="btn" id="endBtn">End exercise</button>' : ''}
+          <button class="btn danger" id="resetBtn">Reset all</button>
+        </div>
+        <div class="field-hint">Attack progression is now driven entirely by Red Team, per target — there's nothing to trigger here. Use this panel to run the clock and oversee.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Team status <span class="n">(${overview.length})</span></h2></div>
+        ${overview.length === 0 ? '<div class="empty">No Blue teams have joined yet</div>' :
+          overview.map(t=>`
+          <div class="stage-row" style="align-items:flex-start; flex-direction:column; gap:6px;">
+            <div style="display:flex; width:100%; justify-content:space-between; align-items:center;">
+              <span class="name" style="font-weight:600; color:var(--white);">${t.team}</span>
+              <span class="cat">${t.stage_index+1}/10 stages · ${t.cooldown_remaining > 0 ? `cooldown ${t.cooldown_remaining}s` : 'ready'}</span>
+            </div>
+            <div style="font-family:var(--mono); font-size:10px; color:var(--text-faint);">defenses: ${t.defenses.length ? t.defenses.join(', ') : 'none yet'}</div>
+          </div>`).join('')}
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Full timeline <span class="n">(${timeline.length})</span></h2></div>
+        <div style="max-height:300px; overflow-y:auto;">
+          ${timeline.length === 0 ? '<div class="empty">No activity yet</div>' :
+            timeline.map(e=>`<div class="log-entry ${e.kind}"><span class="t">${fmtTime(e.ts)}</span><span>${e.text}</span></div>`).join('')}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Action justifications <span class="n">(${(data.allActions||[]).length})</span></h2></div>
+        ${(data.allActions||[]).length === 0 ? '<div class="empty">No actions taken yet</div>' :
+          (data.allActions||[]).map(a=>`
+          <div class="response-item">
+            <div class="meta">${a.team} · ${a.label} · ${fmtTime(a.created_at)}</div>
+            <div class="body">${a.justification}</div>
+            <div class="award-row">
+              <input type="number" value="5" id="award-action-${a.id}" />
+              <button class="btn small" data-award="action" data-id="${a.id}">Award bonus</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-head"><h2>Red Team score</h2><span class="role-pill red">${(data.redScore && data.redScore.score != null) ? data.redScore.score : 0} pts</span></div>
+        ${(() => {
+          const rs = data.redScore || {score:0, successful_attempts:0, detected_failures:0, blocked_attempts:0, completed_targets:0};
+          return `
+        <div class="statgrid">
+          <div class="stat"><div class="label">Successful</div><div class="val green">${rs.successful_attempts || 0}</div></div>
+          <div class="stat"><div class="label">Detected failures</div><div class="val amber">${rs.detected_failures || 0}</div></div>
+          <div class="stat"><div class="label">Blocked</div><div class="val red">${rs.blocked_attempts || 0}</div></div>
+          <div class="stat"><div class="label">Fully compromised</div><div class="val">${rs.completed_targets || 0}</div></div>
+        </div>
+        <div class="field-hint" style="margin-top:10px;">+15 stealth success · +10 aggressive success · −3 detected failure · −2 blocked attempt · +25 per fully compromised target</div>`;
+        })()}
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Blue teams scoreboard <span class="n">(${teamRows.length})</span></h2></div>
+        ${teamRows.length === 0 ? '<div class="empty">No Blue teams have joined yet</div>' : `
+        <table class="scoretable">
+          <tr><th>Team</th><th>Security</th><th>Continuity</th><th>Actions</th><th>Report</th></tr>
+          ${teamRows.map(t=>`
+            <tr>
+              <td>${t.team}</td>
+              <td>${t.security_score}</td>
+              <td>${t.continuity_score}</td>
+              <td>${t.actions_taken}</td>
+              <td>${t.report_submitted ? 'Yes' : '—'}</td>
+            </tr>`).join('')}
+        </table>`}
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Send an inject</h2></div>
+        <div class="field-hint" style="margin-bottom:8px;">Push a scenario twist that every Blue team must answer in writing before continuing.</div>
+        <label class="field-label">Title</label>
+        <input class="field" id="injectTitle" placeholder="e.g. Legal asks about breach notification" />
+        <label class="field-label">Prompt</label>
+        <textarea class="field" id="injectPrompt" placeholder="Describe the twist and what you want each team to decide and justify."></textarea>
+        <button class="btn magenta block" id="sendInjectBtn" style="margin-top:10px;">Send to all teams</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Inject responses <span class="n">(${data.injectResponses.length})</span></h2></div>
+        ${data.injectResponses.length === 0 ? '<div class="empty">No responses yet</div>' :
+          data.injectResponses.map(r=>{
+            const inj = data.injects.find(i=>i.id===r.inject_id);
+            return `<div class="response-item">
+              <div class="meta">${r.team} · ${inj ? inj.title : 'inject'} · ${fmtTime(r.created_at)}</div>
+              <div class="body">${r.response}</div>
+              <div class="award-row">
+                <input type="number" value="5" id="award-inject-${r.id}" />
+                <button class="btn small" data-award="inject" data-id="${r.id}">Award bonus</button>
+              </div>
+            </div>`;
+          }).join('')}
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Incident reports <span class="n">(${data.reports.length})</span></h2></div>
+        ${data.reports.length === 0 ? '<div class="empty">No reports submitted yet</div>' :
+          data.reports.map(r=>`
+          <div class="response-item">
+            <div class="meta">${r.team} · submitted ${fmtTime(r.submitted_at)}</div>
+            <div class="body"><strong style="color:var(--text);">Root cause:</strong> ${r.root_cause}</div>
+            <div class="body" style="margin-top:4px;"><strong style="color:var(--text);">Timeline:</strong> ${r.timeline_summary}</div>
+            <div class="body" style="margin-top:4px;"><strong style="color:var(--text);">Recommendations:</strong> ${r.recommendations}</div>
+            <div class="award-row">
+              <input type="number" value="10" id="award-report-${r.id}" />
+              <button class="btn small" data-award="report" data-id="${r.id}">Award bonus</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function attachWhiteEvents(){
+  const b = id => document.getElementById(id);
+  if(b('startBtn')) b('startBtn').addEventListener('click', ()=>setPhase('start'));
+  if(b('pauseBtn')) b('pauseBtn').addEventListener('click', ()=>setPhase('pause'));
+  if(b('resumeBtn')) b('resumeBtn').addEventListener('click', ()=>setPhase('resume'));
+  if(b('endBtn')) b('endBtn').addEventListener('click', ()=>setPhase('end'));
+  if(b('resetBtn')) b('resetBtn').addEventListener('click', resetAll);
+  if(b('sendInjectBtn')) b('sendInjectBtn').addEventListener('click', ()=>{
+    sendInject(document.getElementById('injectTitle').value, document.getElementById('injectPrompt').value);
+  });
+  document.querySelectorAll('[data-award]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const kind = btn.dataset.award, id = btn.dataset.id;
+      const input = document.getElementById(`award-${kind}-${id}`);
+      const delta = parseInt(input.value, 10) || 0;
+      awardBonus(kind, id, delta);
+    });
+  });
+}
+
+/* ============ RED TEAM ============ */
+function renderRedDetailPanel(){
+  const overview = data.teamsOverview || [];
+  const selected = overview.find(t=>t.team_id === selectedTeamId);
+
+  if(!selected){
+    return '<div class="empty">Choose a team on the left to see technique options</div>';
+  }
+  if(!data.techniques || !data.techniques.stage){
+    return '<div class="empty">This team has been fully compromised — nothing left to trigger.</div>';
+  }
+  if(data.techniques.cooldown_remaining > 0){
+    return `<div class="empty">On cooldown for ${data.techniques.cooldown_remaining}s after the last failed attempt. Try a different team meanwhile.</div>`;
+  }
+
+  const stage = data.techniques.stage;
+  const techHtml = data.techniques.techniques.map(t=>{
+    const L = t.learning || {};
+    const body = t.blocked_by
+      ? `<div class="field-err">Blocked — ${selected.team} already took "${t.blocked_by}"</div>`
+      : `<div style="display:flex; gap:14px; font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-bottom:10px;">
+           <span>success: <span style="color:var(--green);">${t.success_chance}%</span></span>
+           <span>if it fails, detected: <span style="color:var(--amber);">${t.fail_detect_chance}%</span></span>
+         </div>
+         <button class="btn magenta small block" data-attempt="${t.id}">Commit to this technique</button>`;
+    return `
+      <div class="inline-form" style="border-color:${t.blocked_by ? 'var(--red)' : 'var(--line-strong)'}; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span style="font-size:13.5px; font-weight:600; color:var(--white);">${t.label}</span>
+          <span class="sev-badge ${t.style==='aggressive'?'high':'medium'}">${t.style}</span>
+        </div>
+        <div style="font-size:12px; color:var(--text-dim); line-height:1.5; margin-bottom:8px;">${t.desc}</div>
+        ${L.how || L.example ? `
+        <div style="background:var(--panel-alt); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:10px;">
+          ${L.mitre ? `<div style="font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:6px;">ATT&CK · ${L.mitre}</div>` : ''}
+          ${L.how ? `<div style="margin-bottom:8px;"><div style="font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:4px;">How this attack works in real life</div><p style="font-size:12px; color:var(--text-dim); line-height:1.55; margin:0;">${L.how}</p></div>` : ''}
+          ${L.example ? `<div style="margin-bottom:8px;"><div style="font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:4px;">Real-world incident example</div><p style="font-size:12px; color:var(--text-dim); line-height:1.55; margin:0;">${L.example}</p></div>` : ''}
+          ${L.lesson ? `<div><div style="font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:4px;">Exercise lesson</div><p style="font-size:12px; color:var(--text-dim); line-height:1.55; margin:0;">${L.lesson}</p></div>` : ''}
+        </div>` : ''}
+        <button class="info-btn" data-tech-info="${t.id}" style="margin-bottom:10px;">Full context & references</button>
+        ${body}
+      </div>`;
+  }).join('');
+
+  return `
+    <div style="font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:6px;">Next stage — target: ${selected.team}</div>
+    <div style="font-size:15px; font-weight:600; color:var(--white); margin-bottom:14px;">${stage.name} <span style="font-weight:400; color:var(--text-faint); font-size:11px;">(${stage.cat})</span></div>
+    <div class="field-hint" style="margin-bottom:12px;">Each technique below includes how the attack works in real incidents and documented examples. Choose carefully — Blue defenses can block or weaken options.</div>
+    ${techHtml}`;
+}
+
+function renderRed(){
+  const overview = data.teamsOverview || [];
+  const selected = overview.find(t=>t.team_id === selectedTeamId);
+
+  const rs = data.redScore || {score:0, successful_attempts:0, detected_failures:0, blocked_attempts:0, completed_targets:0};
+  return `
+  <div class="panel" style="margin-bottom:16px;">
+    <div class="panel-head"><h2>Red Team score</h2><span class="role-pill red">${rs.score} pts</span></div>
+    <div class="statgrid">
+      <div class="stat"><div class="label">Successful</div><div class="val green">${rs.successful_attempts}</div></div>
+      <div class="stat"><div class="label">Detected failures</div><div class="val amber">${rs.detected_failures}</div></div>
+      <div class="stat"><div class="label">Blocked</div><div class="val red">${rs.blocked_attempts}</div></div>
+      <div class="stat"><div class="label">Targets fully compromised</div><div class="val">${rs.completed_targets}</div></div>
+    </div>
+    <div class="field-hint" style="margin-top:10px;">+15 stealth success · +10 aggressive success · −3 detected failure · −2 blocked attempt · +25 per fully compromised target</div>
+  </div>
+  <div class="grid2">
+    <div>
+      <div class="panel">
+        <div class="panel-head"><h2>Targets <span class="n">(${overview.length})</span></h2></div>
+        <div class="field-hint" style="margin-bottom:10px;">Every team is attacked independently. Check each team's defenses before you commit — some Blue actions fully block a technique, others just weaken it.</div>
+        ${overview.length === 0 ? '<div class="empty">No Blue teams have joined yet</div>' :
+          overview.map(t=>`
+          <div class="stage-row ${t.team_id===selectedTeamId?'next':''}" data-select-team="${t.team_id}" style="cursor:pointer; align-items:flex-start; flex-direction:column; gap:6px;">
+            <div style="display:flex; width:100%; justify-content:space-between; align-items:center;">
+              <span class="name" style="font-weight:600; color:var(--white);">${t.team}</span>
+              <span class="cat">${t.stage_index+1}/10 · ${t.cooldown_remaining>0 ? `cooldown ${t.cooldown_remaining}s` : 'ready'}</span>
+            </div>
+            <div style="font-family:var(--mono); font-size:10px; color:var(--text-faint);">next: ${t.next_stage || 'fully compromised'} · defenses: ${t.defenses.length ? t.defenses.join(', ') : 'none'}</div>
+          </div>`).join('')}
+      </div>
+
+      ${data.phase !== 'live' ? `<div class="panel"><div class="empty">Incident is not live — wait for White Team to start it.</div></div>` : ''}
+      <div class="panel">
+        <div class="panel-head"><h2>Red Team learning resources</h2></div>
+        <div class="resource-links">
+          <a href="https://attack.mitre.org/techniques/" target="_blank" rel="noopener">MITRE ATT&CK techniques</a>
+          <a href="https://attack.mitre.org/techniques/T1566/" target="_blank" rel="noopener">Phishing</a>
+          <a href="https://attack.mitre.org/techniques/T1078/004/" target="_blank" rel="noopener">Cloud accounts</a>
+          <a href="https://attack.mitre.org/techniques/T1486/" target="_blank" rel="noopener">Ransomware / impact</a>
+          <a href="https://www.youtube.com/live/8ElqWPpFw8I" target="_blank" rel="noopener">CISA ransomware webinar</a>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-head"><h2>${selected ? `Attempt — ${selected.team}` : 'Select a target'}</h2></div>
+        ${renderRedDetailPanel()}
+      </div>
+    </div>
+  </div>`;
+}
+
+function attachRedEvents(){
+  document.querySelectorAll('[data-select-team]').forEach(row=>{
+    row.addEventListener('click', ()=> selectTarget(row.dataset.selectTeam));
+  });
+  document.querySelectorAll('[data-attempt]').forEach(btn=>{
+    btn.addEventListener('click', ()=> attemptAttack(selectedTeamId, btn.dataset.attempt));
+  });
+  document.querySelectorAll('[data-tech-info]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      e.stopPropagation();
+      const t = (data.techniques?.techniques || []).find(x=>x.id === btn.dataset.techInfo);
+      if(t) learningModal = {kind:'technique', title:t.label, mitre:t.learning?.mitre, how:t.learning?.how, example:t.learning?.example, lesson:t.learning?.lesson, refs:t.learning?.refs || []};
+      render();
+    });
+  });
+}
+
+/* ============ BLUE TEAM ============ */
+function renderBlue(){
+  const mine = data.scoreboard.find(t=>t.team === teamName) || {security_score:100, continuity_score:100, actions_taken:0, report_submitted:false};
+  const unlockedEvidence = new Set(data.alerts.map(a=>a.evidence_key));
+  const takenActionLabels = new Set(data.myActions.map(a=>a.label));
+
+  return `
+  <div class="grid2">
+    <div>
+      <div class="panel">
+        <div class="statgrid">
+          <div class="stat">
+            <div class="label">Security score</div>
+            <div class="val ${mine.security_score<40?'red':mine.security_score<70?'amber':'green'}">${mine.security_score}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Business continuity</div>
+            <div class="val ${mine.continuity_score<40?'red':mine.continuity_score<70?'amber':'green'}">${mine.continuity_score}</div>
+          </div>
+          <div class="stat">
+            <div class="label">Actions taken</div>
+            <div class="val">${mine.actions_taken}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Live alerts <span class="n">(${data.alerts.length})</span></h2></div>
+        ${data.alerts.length === 0 ? '<div class="empty">No alerts yet. Stand by.</div>' :
+          data.alerts.slice().reverse().map(a=>`
+          <div class="alert ${a.severity}">
+            <div class="alert-top">
+              <span class="sev-badge ${a.severity}">${a.severity}</span>
+              <span class="alert-title">${a.title}</span>
+              <span class="alert-time">${fmtTime(a.created_at)}</span>
+            </div>
+            <div class="alert-desc">${a.description}</div>
+          </div>`).join('')}
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Response actions</h2></div>
+        ${data.phase !== 'live' ? '<div class="empty" style="margin-bottom:10px;">Incident is not live.</div>' : `
+        <div class="field-hint" style="margin-bottom:10px;">Every action requires a short written justification — what you observed, and why this is the right response.</div>`}
+        <div class="actgrid">
+          ${BLUE_ACTIONS.map(a=>`
+            <div class="act-card ${takenActionLabels.has(a.label)?'taken':''}" data-action="${a.id}" ${data.phase!=='live'?'style="pointer-events:none;opacity:0.4;"':''}>
+              <div class="name">${a.label}</div>
+              <div class="delta"><span class="sec">+${a.sec} sec</span><span class="cont">${a.cont>=0?'+':''}${a.cont} cont</span></div>
+              <button class="info-btn" data-action-info="${a.id}" type="button">What / when / real example</button>
+            </div>`).join('')}
+        </div>
+        ${activeActionForm ? (() => {
+          const act = BLUE_ACTIONS.find(a=>a.id===activeActionForm);
+          const L = BLUE_ACTION_LEARNING[activeActionForm] || {};
+          return `
+        <div class="inline-form">
+          <div style="font-size:13px; font-weight:600; color:var(--white); margin-bottom:6px;">${act.label}</div>
+          <div style="background:var(--panel-alt); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+            <div style="font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px;">What this option does · when to use it · real incidents</div>
+            ${L.what ? `<div style="margin-bottom:8px;"><div style="font-size:11px; color:var(--text-faint); margin-bottom:2px;">What it does</div><p style="font-size:12px; color:var(--text-dim); line-height:1.55; margin:0;">${L.what}</p></div>` : ''}
+            ${L.when ? `<div style="margin-bottom:8px;"><div style="font-size:11px; color:var(--text-faint); margin-bottom:2px;">When to use it</div><p style="font-size:12px; color:var(--text-dim); line-height:1.55; margin:0;">${L.when}</p></div>` : ''}
+            ${L.example ? `<div style="margin-bottom:4px;"><div style="font-size:11px; color:var(--text-faint); margin-bottom:2px;">Real-world example</div><p style="font-size:12px; color:var(--text-dim); line-height:1.55; margin:0;">${L.example}</p></div>` : ''}
+            ${L.refs && L.refs.length ? `<div style="margin-top:8px;"><button class="info-btn" data-action-info="${activeActionForm}" type="button">Open full references</button></div>` : ''}
+          </div>
+          <label class="field-label">Justification (min 12 words)</label>
+          <textarea class="field" id="justificationInput" placeholder="What did you see in the evidence that led to this action, and what's the expected effect?"></textarea>
+          <div class="field-hint" id="justCount">0 words</div>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button class="btn primary small" id="submitActionBtn">Submit action</button>
+            <button class="btn small" id="cancelActionBtn">Cancel</button>
+          </div>
+        </div>`;
+        })() : ''}
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Incoming injects <span class="n">(${data.injects.length})</span></h2></div>
+        ${data.injects.length === 0 ? '<div class="empty">No injects yet</div>' :
+          data.injects.map(inj=>{
+            const answered = false; // server enforces one-per-team; UI optimistically allows retry on refresh
+            return `
+            <div class="inject-card">
+              <div class="title">${inj.title}</div>
+              <div class="prompt">${inj.prompt}</div>
+              ${activeInjectForm === inj.id ? `
+                <textarea class="field" id="injectInput" placeholder="Your team's analysis and decision (min 20 words)..."></textarea>
+                <div class="field-hint" id="injectCount">0 words</div>
+                <div style="display:flex; gap:8px; margin-top:8px;">
+                  <button class="btn primary small" data-submit-inject="${inj.id}">Submit response</button>
+                  <button class="btn small" id="cancelInjectBtn">Cancel</button>
+                </div>
+              ` : `<button class="btn small" data-open-inject="${inj.id}">Respond</button>`}
+            </div>`;
+          }).join('')}
+      </div>
+
+      ${data.phase === 'ended' ? `
+      <div class="panel">
+        <div class="panel-head"><h2>Final incident report</h2></div>
+        ${mine.report_submitted ? `<div class="empty">Your report has been submitted. Waiting on White Team review.</div>` : `
+        <label class="field-label">Root cause</label>
+        <textarea class="field" id="reportRootCause" placeholder="What was the initial point of entry and why did it succeed?"></textarea>
+        <label class="field-label">Timeline summary</label>
+        <textarea class="field" id="reportTimeline" placeholder="Walk through the key stages of the attack in order."></textarea>
+        <label class="field-label">Recommendations</label>
+        <textarea class="field" id="reportRecommendations" placeholder="What should change to prevent this from happening again?"></textarea>
+        <button class="btn primary block" id="submitReportBtn" style="margin-top:10px;">Submit report</button>
+        `}
+      </div>` : ''}
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-head"><h2>Investigation portal</h2></div>
+        <div class="evgrid">
+          ${Object.entries(EV_ICON).map(([key,icon])=>`
+            <div class="ev-card ${unlockedEvidence.has(key)?'':'locked'}" data-ev="${key}">
+              <div class="icon">${icon}</div>
+              <div class="name">${key}</div>
+            </div>`).join('')}
+        </div>
+        ${expandedEvidence && evidenceCache[expandedEvidence] ? `
+          <div class="ev-detail">
+            <div class="src">${evidenceCache[expandedEvidence].source}</div>
+            <p>${evidenceCache[expandedEvidence].body}</p>
+          </div>` : ''}
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Blue Team learning resources</h2></div>
+        <div class="resource-links">
+          <a href="https://docs.aws.amazon.com/awscloudtrail/latest/userguide/best-practices-security.html" target="_blank" rel="noopener">AWS CloudTrail best practices</a>
+          <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/security-logging-and-monitoring.html" target="_blank" rel="noopener">AWS IAM monitoring</a>
+          <a href="https://www.cisa.gov/stopransomware" target="_blank" rel="noopener">CISA StopRansomware</a>
+          <a href="https://www.youtube.com/live/8ElqWPpFw8I" target="_blank" rel="noopener">CISA ransomware webinar</a>
+          <a href="https://attack.mitre.org/detectionstrategies/DET0546/" target="_blank" rel="noopener">MITRE cloud-account detections</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Your action log</h2></div>
+        ${data.myActions.length === 0 ? '<div class="empty">No actions logged yet</div>' :
+          data.myActions.map(a=>`
+          <div class="response-item">
+            <div class="meta">${fmtTime(a.created_at)} · ${a.label}${a.reviewed ? ' · <span style="color:var(--green);">reviewed</span>' : ''}</div>
+            <div class="body">${a.justification}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function attachBlueEvents(){
+  document.querySelectorAll('.act-card').forEach(card=>{
+    card.addEventListener('click', e=>{ if(e.target.closest('[data-action-info]')) return; activeActionForm = card.dataset.action; activeInjectForm = null; render(); });
+  });
+  document.querySelectorAll('[data-action-info]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      e.stopPropagation();
+      const a = BLUE_ACTIONS.find(x=>x.id === btn.dataset.actionInfo);
+      if(a){
+        const learning = BLUE_ACTION_LEARNING[a.id] || {};
+        learningModal = {kind:'action', title:a.label, how:learning.what, when:learning.when, example:learning.example, refs:learning.refs || []};
+        render();
+      }
+    });
+  });
+  document.querySelectorAll('.ev-card').forEach(card=>{
+    card.addEventListener('click', ()=> openEvidence(card.dataset.ev));
+  });
+
+  const justInput = document.getElementById('justificationInput');
+  if(justInput){
+    justInput.focus();
+    justInput.addEventListener('input', ()=>{ document.getElementById('justCount').textContent = `${wordCount(justInput.value)} words`; });
+    document.getElementById('submitActionBtn').addEventListener('click', ()=> applyBlueAction(activeActionForm, justInput.value));
+    document.getElementById('cancelActionBtn').addEventListener('click', ()=>{ activeActionForm = null; render(); });
+  }
+
+  document.querySelectorAll('[data-open-inject]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ activeInjectForm = btn.dataset.openInject; activeActionForm = null; render(); });
+  });
+  const cancelInjectBtn = document.getElementById('cancelInjectBtn');
+  if(cancelInjectBtn) cancelInjectBtn.addEventListener('click', ()=>{ activeInjectForm = null; render(); });
+  const injectInput = document.getElementById('injectInput');
+  if(injectInput){
+    injectInput.focus();
+    injectInput.addEventListener('input', ()=>{ document.getElementById('injectCount').textContent = `${wordCount(injectInput.value)} words`; });
+  }
+  document.querySelectorAll('[data-submit-inject]').forEach(btn=>{
+    btn.addEventListener('click', ()=> respondToInject(btn.dataset.submitInject, injectInput.value));
+  });
+
+  const submitReportBtn = document.getElementById('submitReportBtn');
+  if(submitReportBtn){
+    submitReportBtn.addEventListener('click', ()=>{
+      submitReport(
+        document.getElementById('reportRootCause').value,
+        document.getElementById('reportTimeline').value,
+        document.getElementById('reportRecommendations').value
+      );
+    });
+  }
+}
+
+function renderLearningModal(){
+  if(!learningModal) return '';
+  const m = learningModal;
+  const links = (m.refs || []).map(r=>`<a href="${r[1]}" target="_blank" rel="noopener">${r[0]}</a>`).join('');
+  return `<div class="learning-modal" id="learningModal">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-head"><div><div class="field-hint" style="margin-bottom:5px;">EDUCATIONAL / EXERCISE CONTEXT</div><h3>${m.title}</h3></div><button class="btn small" id="closeLearningModal">close</button></div>
+      ${m.mitre ? `<div class="field-hint">ATT&CK mapping: ${m.mitre}</div>` : ''}
+      ${m.how ? `<div class="section"><div class="section-label">How it works in real incidents</div><p>${m.how}</p></div>` : ''}
+      ${m.when ? `<div class="section"><div class="section-label">When Blue Team should use this</div><p>${m.when}</p></div>` : ''}
+      ${m.example ? `<div class="section"><div class="section-label">Real-world example</div><p>${m.example}</p></div>` : ''}
+      ${m.lesson ? `<div class="section"><div class="section-label">Exercise lesson</div><p>${m.lesson}</p></div>` : ''}
+      ${m.refs?.length ? `<div class="section"><div class="section-label">Docs / videos</div><div class="resource-links">${links}</div></div>` : ''}
+    </div>
+  </div>`;
+}
+function attachLearningModalEvents(){
+  const modal=document.getElementById('learningModal');
+  if(!modal) return;
+  document.getElementById('closeLearningModal')?.addEventListener('click', ()=>{learningModal=null; render();});
+  modal.addEventListener('click', e=>{if(e.target===modal){learningModal=null; render();}});
+}
+
+/* ============ INIT ============ */
+render();
+</script>
+</body>
+</html>
