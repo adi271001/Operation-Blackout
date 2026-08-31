@@ -30,10 +30,11 @@ services:
     maxmemoryPolicy: allkeys-lru
 
   # 3. Static Site (Frontend)
-  - type: static
+  - type: web
     name: blackout-frontend
+    runtime: static
     buildCommand: ""
-    staticPublishPath: ./ # Serves operation-blackout-live.html from root
+    staticPublishPath: ./
 
 # 4. Managed Isolated PostgreSQL Database
 databases:
