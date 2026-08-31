@@ -11,12 +11,12 @@ services:
       - key: DATABASE_URL
         fromDatabase:
           name: blackout-postgres-db
-          property: internalConnectionString # Internal private network — not exposed to public internet
+          property: connectionString
       - key: REDIS_URL
         fromService:
           type: redis
           name: blackout-redis-cache
-          property: internalConnectionString # Private Redis connectivity
+          property: connectionString
       - key: SECRET_KEY
         generateValue: true
       - key: ALGORITHM
@@ -28,6 +28,7 @@ services:
     plan: free
     region: singapore
     maxmemoryPolicy: allkeys-lru
+    ipAllowList: [] # Denies external public access
 
   # 3. Static Site (Frontend)
   - type: web
@@ -43,4 +44,4 @@ databases:
     user: blackout_user
     plan: free
     region: singapore
-    ipAllowList: [] # Blank allow list prevents external IP access completely
+    ipAllowList: [] # Denies external public access
