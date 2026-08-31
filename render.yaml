@@ -1,0 +1,45 @@
+services:
+  # 1. FastAPI Web Service (Backend)
+  - type: web
+    name: blackout-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter
+    region: singapore
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: blackout-postgres-db
+          property: internalConnectionString # Internal private network — not exposed to public internet
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: blackout-redis-cache
+          property: internalConnectionString # Private Redis connectivity
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALGORITHM
+        value: HS256
+
+  # 2. Redis Key-Value Store
+  - type: redis
+    name: blackout-redis-cache
+    plan: free
+    region: singapore
+    maxmemoryPolicy: allkeys-lru
+
+  # 3. Static Site (Frontend)
+  - type: static
+    name: blackout-frontend
+    buildCommand: ""
+    staticPublishPath: ./ # Serves operation-blackout-live.html from root
+
+# 4. Managed Isolated PostgreSQL Database
+databases:
+  - name: blackout-postgres-db
+    databaseName: blackout_db
+    user: blackout_user
+    plan: free
+    region: singapore
+    ipAllowList: [] # Blank allow list prevents external IP access completely
