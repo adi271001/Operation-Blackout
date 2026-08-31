@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: blackout
+      POSTGRES_PASSWORD: blackout
+      POSTGRES_DB: blackout
+    ports:
+      - "5432:5432"
+    volumes:
+      - blackout_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blackout"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://blackout:blackout@db:5432/blackout
+      ORGANIZER_PASSCODE: ${ORGANIZER_PASSCODE:-changeme-blackout}
+      RED_TEAM_PASSCODE: ${RED_TEAM_PASSCODE:-Red123#Team}
+      ATTEMPT_COOLDOWN_SECONDS: ${ATTEMPT_COOLDOWN_SECONDS:-45}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app/app
+
+volumes:
+  blackout_pgdata:
