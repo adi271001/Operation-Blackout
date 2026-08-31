@@ -1,238 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Operation Blackout — Live</title>
-<style>
-  :root{
-    --bg: #0a0d10;
-    --panel: #12161b;
-    --panel-alt: #171d24;
-    --panel-raised: #1c232b;
-    --line: #232b33;
-    --line-strong: #303a44;
-    --text: #dbe3e8;
-    --text-dim: #8894a0;
-    --text-faint: #566270;
-    --white: #f4f6f7;
-    --red: #ff5a5a;
-    --red-dim: #4a2226;
-    --amber: #ffab4a;
-    --amber-dim: #4a3620;
-    --blue: #4ea8ff;
-    --blue-dim: #1f3348;
-    --green: #4fdb9a;
-    --green-dim: #16352a;
-    --magenta: #ff4fa3;
-    --magenta-dim: #401c30;
-    --mono: 'SF Mono', 'JetBrains Mono', 'Fira Code', ui-monospace, Menlo, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
-  }
-  *{box-sizing:border-box; margin:0; padding:0;}
-  html,body{background:var(--bg); color:var(--text); font-family:var(--sans); min-height:100vh;}
-  body{ background-image:
-      linear-gradient(var(--line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--line) 1px, transparent 1px);
-    background-size: 42px 42px;
-    background-attachment: fixed;
-    background-color: var(--bg);
-    background-blend-mode: normal;
-  }
-  body::before{content:''; position:fixed; inset:0; background:radial-gradient(ellipse at 50% 0%, rgba(20,26,32,0.9), var(--bg) 65%); pointer-events:none; z-index:0;}
-  #app{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:20px 20px 60px;}
-  ::selection{background:var(--amber); color:#000;}
-  ::-webkit-scrollbar{width:8px; height:8px;}
-  ::-webkit-scrollbar-thumb{background:var(--line-strong); border-radius:4px;}
-
-  .topbar{display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:var(--panel); border:1px solid var(--line); border-radius:10px; margin-bottom:18px; flex-wrap:wrap; gap:10px;}
-  .brand{display:flex; align-items:center; gap:10px;}
-  .brand .dot{width:9px; height:9px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); flex-shrink:0;}
-  .brand .dot.paused{background:var(--amber); box-shadow:0 0 8px var(--amber);}
-  .brand .dot.setup{background:var(--text-faint); box-shadow:none;}
-  .brand .dot.ended{background:var(--red); box-shadow:0 0 8px var(--red);}
-  .brand h1{font-family:var(--mono); font-size:15px; letter-spacing:2px; font-weight:700; color:var(--white); text-transform:uppercase;}
-  .brand .sub{font-family:var(--mono); font-size:10px; color:var(--text-faint); letter-spacing:1px; margin-top:2px;}
-  .topbar-right{display:flex; align-items:center; gap:10px; font-family:var(--mono); font-size:11px; color:var(--text-dim);}
-  .role-pill{padding:4px 10px; border-radius:20px; border:1px solid var(--line-strong); text-transform:uppercase; letter-spacing:1px; font-size:10px;}
-  .role-pill.white{color:var(--white); border-color:#4a5460;}
-  .role-pill.red{color:var(--magenta); border-color:var(--magenta-dim); background:rgba(255,79,163,0.06);}
-  .role-pill.blue{color:var(--blue); border-color:var(--blue-dim); background:rgba(78,168,255,0.06);}
-  .btn{font-family:var(--mono); font-size:11px; letter-spacing:0.5px; text-transform:uppercase; padding:8px 14px; border-radius:6px; border:1px solid var(--line-strong); background:var(--panel-alt); color:var(--text); cursor:pointer; transition:all .12s ease;}
-  .btn:hover{border-color:var(--text-dim); background:var(--panel-raised);}
-  .btn:active{transform:scale(0.98);}
-  .btn:disabled{opacity:0.35; cursor:not-allowed;}
-  .btn.primary{background:var(--green-dim); border-color:var(--green); color:var(--green);}
-  .btn.primary:hover{background:rgba(79,219,154,0.18);}
-  .btn.danger{background:var(--red-dim); border-color:var(--red); color:var(--red);}
-  .btn.danger:hover{background:rgba(255,90,90,0.18);}
-  .btn.amber{background:var(--amber-dim); border-color:var(--amber); color:var(--amber);}
-  .btn.magenta{background:var(--magenta-dim); border-color:var(--magenta); color:var(--magenta);}
-  .btn.magenta:hover{background:rgba(255,79,163,0.18);}
-  .btn.small{padding:5px 10px; font-size:10px;}
-  .btn.block{width:100%;}
-  .info-btn{font-family:var(--mono); font-size:9px; letter-spacing:.5px; text-transform:uppercase; padding:4px 8px; border-radius:5px; border:1px solid var(--line-strong); background:transparent; color:var(--text-dim); cursor:pointer;}
-  .info-btn:hover{border-color:var(--blue); color:var(--blue);}
-  .learning-modal{position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72);}
-  .learning-modal .modal-card{width:min(720px,100%); max-height:85vh; overflow:auto; background:var(--panel); border:1px solid var(--line-strong); border-radius:12px; box-shadow:0 20px 80px rgba(0,0,0,.55); padding:20px;}
-  .learning-modal .modal-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px;}
-  .learning-modal h3{font-size:18px; color:var(--white);}
-  .learning-modal .section{margin-top:14px; padding-top:14px; border-top:1px solid var(--line);}
-  .learning-modal .section-label{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:6px;}
-  .learning-modal p{font-size:13px; color:var(--text-dim); line-height:1.6;}
-  .resource-links{display:flex; flex-wrap:wrap; gap:8px;}
-  .resource-links a{font-family:var(--mono); font-size:10px; color:var(--blue); text-decoration:none; border:1px solid var(--blue-dim); background:rgba(78,168,255,.05); padding:7px 9px; border-radius:6px;}
-  .resource-links a:hover{border-color:var(--blue); background:rgba(78,168,255,.1);}
-
-  /* ---- LANDING ---- */
-  .landing{padding:60px 10px 20px; text-align:center;}
-  .landing h1{font-family:var(--mono); font-size:34px; letter-spacing:6px; color:var(--white); text-transform:uppercase;}
-  .landing .tagline{font-family:var(--mono); font-size:12px; color:var(--text-faint); letter-spacing:2px; margin-top:10px; text-transform:uppercase;}
-  .role-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:48px;}
-  @media(max-width:760px){.role-grid{grid-template-columns:1fr;}}
-  .role-card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:26px 20px; text-align:left; cursor:pointer; transition:all .15s ease; position:relative; overflow:hidden;}
-  .role-card:hover{border-color:var(--line-strong); background:var(--panel-alt); transform:translateY(-2px);}
-  .role-card .tag{font-family:var(--mono); font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--text-faint); margin-bottom:14px; display:block;}
-  .role-card h3{font-size:19px; color:var(--white); margin-bottom:8px; font-weight:600;}
-  .role-card p{font-size:13px; color:var(--text-dim); line-height:1.55;}
-  .role-card.white{border-top:2px solid #6b7684;}
-  .role-card.red{border-top:2px solid var(--magenta);}
-  .role-card.blue{border-top:2px solid var(--blue);}
-
-  .join-box{max-width:380px; margin:40px auto 0; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:22px;}
-  .join-box label{display:block; font-family:var(--mono); font-size:10px; color:var(--text-faint); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; text-align:left;}
-  .join-box input{width:100%; background:var(--panel-alt); border:1px solid var(--line-strong); color:var(--white); font-family:var(--mono); font-size:14px; padding:10px 12px; border-radius:6px; margin-bottom:14px;}
-  .join-box input:focus{outline:none; border-color:var(--blue);}
-
-  textarea.field{width:100%; background:var(--panel-alt); border:1px solid var(--line-strong); color:var(--white); font-family:var(--sans); font-size:13px; padding:10px 12px; border-radius:6px; resize:vertical; min-height:74px; line-height:1.5;}
-  textarea.field:focus{outline:none; border-color:var(--blue);}
-  input.field{width:100%; background:var(--panel-alt); border:1px solid var(--line-strong); color:var(--white); font-family:var(--sans); font-size:13px; padding:9px 12px; border-radius:6px;}
-  input.field:focus{outline:none; border-color:var(--blue);}
-  .field-label{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin:10px 0 5px; display:block;}
-  .field-hint{font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-top:4px;}
-  .field-err{font-family:var(--mono); font-size:10px; color:var(--red); margin-top:4px;}
-  .inline-form{background:var(--panel-raised); border:1px solid var(--line-strong); border-radius:8px; padding:14px; margin-top:8px;}
-
-  .inject-card{background:var(--panel-alt); border:1px solid var(--magenta-dim); border-left:3px solid var(--magenta); border-radius:8px; padding:12px 14px; margin-bottom:10px;}
-  .inject-card .title{font-size:13.5px; font-weight:600; color:var(--white); margin-bottom:4px;}
-  .inject-card .prompt{font-size:12.5px; color:var(--text-dim); line-height:1.55; margin-bottom:8px;}
-  .badge-answered{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--green); background:var(--green-dim); padding:2px 8px; border-radius:4px;}
-  .response-item{border-bottom:1px solid var(--line); padding:9px 0; font-size:12px;}
-  .response-item .meta{font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-bottom:3px;}
-  .response-item .body{color:var(--text-dim); line-height:1.5;}
-
-  /* ---- LAYOUT ---- */
-  .grid2{display:grid; grid-template-columns:1.4fr 1fr; gap:16px; align-items:start;}
-  @media(max-width:900px){.grid2{grid-template-columns:1fr;}}
-  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px;}
-  .panel-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;}
-  .panel-head h2{font-family:var(--mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--text-dim);}
-  .panel-head h2 .n{color:var(--white);}
-
-  .statgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-bottom:6px;}
-  .stat{background:var(--panel-alt); border:1px solid var(--line); border-radius:8px; padding:12px 14px;}
-  .stat .label{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin-bottom:6px;}
-  .stat .val{font-family:var(--mono); font-size:22px; font-weight:700; color:var(--white);}
-  .stat .val.red{color:var(--red);}
-  .stat .val.amber{color:var(--amber);}
-  .stat .val.green{color:var(--green);}
-
-  /* progress */
-  .stagebar{display:flex; gap:3px; margin:10px 0 4px;}
-  .stagebar .seg{flex:1; height:7px; border-radius:3px; background:var(--line);}
-  .stagebar .seg.done{background:var(--magenta);}
-  .stagebar .seg.current{background:var(--amber); animation:pulse 1.4s infinite;}
-  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:0.45;}}
-
-  .stagelist{display:flex; flex-direction:column; gap:6px;}
-  .stage-row{display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:7px; border:1px solid var(--line); background:var(--panel-alt); font-size:12.5px;}
-  .stage-row .idx{font-family:var(--mono); font-size:10px; color:var(--text-faint); width:20px; flex-shrink:0;}
-  .stage-row .name{flex:1; color:var(--text-dim);}
-  .stage-row.done{border-color:var(--magenta-dim);}
-  .stage-row.done .name{color:var(--white);}
-  .stage-row.done .idx{color:var(--magenta);}
-  .stage-row.next{border-color:var(--amber); background:rgba(255,171,74,0.06);}
-  .stage-row.next .name{color:var(--white); font-weight:600;}
-  .stage-row .cat{font-family:var(--mono); font-size:9px; letter-spacing:0.5px; text-transform:uppercase; color:var(--text-faint); flex-shrink:0;}
-
-  /* alerts / log */
-  .alert{border-radius:8px; padding:12px 14px; margin-bottom:8px; border:1px solid var(--line); background:var(--panel-alt); border-left-width:3px;}
-  .alert.critical{border-left-color:var(--red); background:rgba(255,90,90,0.05);}
-  .alert.high{border-left-color:var(--amber); background:rgba(255,171,74,0.05);}
-  .alert.medium{border-left-color:var(--blue); background:rgba(78,168,255,0.05);}
-  .alert.low{border-left-color:var(--green); background:rgba(79,219,154,0.05);}
-  .alert-top{display:flex; align-items:center; gap:8px; margin-bottom:5px; flex-wrap:wrap;}
-  .sev-badge{font-family:var(--mono); font-size:9px; letter-spacing:1px; text-transform:uppercase; padding:2px 7px; border-radius:4px; font-weight:700;}
-  .sev-badge.critical{background:var(--red-dim); color:var(--red);}
-  .sev-badge.high{background:var(--amber-dim); color:var(--amber);}
-  .sev-badge.medium{background:var(--blue-dim); color:var(--blue);}
-  .sev-badge.low{background:var(--green-dim); color:var(--green);}
-  .alert-title{font-size:13.5px; font-weight:600; color:var(--white);}
-  .alert-time{font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-left:auto;}
-  .alert-desc{font-size:12.5px; color:var(--text-dim); line-height:1.5;}
-  .empty{font-family:var(--mono); font-size:11px; color:var(--text-faint); text-align:center; padding:30px 10px; letter-spacing:0.5px;}
-
-  .log-entry{font-family:var(--mono); font-size:11px; color:var(--text-dim); padding:7px 10px; border-bottom:1px solid var(--line); display:flex; gap:10px;}
-  .log-entry .t{color:var(--text-faint); flex-shrink:0;}
-  .log-entry.action{color:var(--blue);}
-  .log-entry.system{color:var(--text-faint);}
-
-  /* evidence */
-  .evgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px;}
-  .ev-card{background:var(--panel-alt); border:1px solid var(--line); border-radius:8px; padding:14px 12px; cursor:pointer; text-align:center; transition:all .12s;}
-  .ev-card:hover{border-color:var(--blue); background:rgba(78,168,255,0.06);}
-  .ev-card .icon{font-family:var(--mono); font-size:20px; margin-bottom:6px; color:var(--blue);}
-  .ev-card .name{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-dim);}
-  .ev-card.locked{opacity:0.3; cursor:not-allowed;}
-  .ev-detail{margin-top:10px; background:var(--panel-alt); border:1px solid var(--blue-dim); border-radius:8px; padding:14px 16px;}
-  .ev-detail .src{font-family:var(--mono); font-size:10px; color:var(--blue); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;}
-  .ev-detail p{font-size:13px; color:var(--text); line-height:1.6; white-space:pre-line;}
-
-  /* actions */
-  .actgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px;}
-  .act-card{background:var(--panel-alt); border:1px solid var(--line); border-radius:8px; padding:12px; text-align:left; cursor:pointer;}
-  .act-card:hover{border-color:var(--green); background:rgba(79,219,154,0.06);}
-  .act-card .name{font-size:12.5px; font-weight:600; color:var(--white); margin-bottom:6px;}
-  .act-card .delta{font-family:var(--mono); font-size:10px; color:var(--text-faint); display:flex; gap:8px;}
-  .act-card .delta .sec{color:var(--green);}
-  .act-card .delta .cont{color:var(--amber);}
-  .act-card.taken{opacity:0.45;}
-
-  table.scoretable{width:100%; border-collapse:collapse; font-size:12.5px;}
-  table.scoretable th{font-family:var(--mono); font-size:9px; text-transform:uppercase; letter-spacing:1px; color:var(--text-faint); text-align:left; padding:8px 10px; border-bottom:1px solid var(--line-strong);}
-  table.scoretable td{padding:9px 10px; border-bottom:1px solid var(--line); color:var(--text);}
-  table.scoretable tr:hover td{background:var(--panel-alt);}
-
-  .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--panel-raised); border:1px solid var(--line-strong); padding:10px 18px; border-radius:8px; font-family:var(--mono); font-size:12px; color:var(--white); z-index:50; box-shadow:0 4px 20px rgba(0,0,0,0.4);}
-
-  .switch-role{background:none; border:none; color:var(--text-faint); font-family:var(--mono); font-size:10px; text-decoration:underline; cursor:pointer; letter-spacing:0.5px;}
-  .switch-role:hover{color:var(--text);}
-
-  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap;}
-</style>
-</head><body>
-<style>
-  .conn-dot{width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:5px;}
-  .conn-dot.connected{background:var(--green); box-shadow:0 0 6px var(--green);}
-  .conn-dot.connecting{background:var(--amber); box-shadow:0 0 6px var(--amber);}
-  .conn-dot.disconnected{background:var(--red); box-shadow:0 0 6px var(--red);}
-  .conn-label{font-family:var(--mono); font-size:10px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.5px;}
-  .apibase-box{max-width:420px; margin:0 auto 32px; text-align:left;}
-  .apibase-box label{display:block; font-family:var(--mono); font-size:10px; color:var(--text-faint); letter-spacing:1px; text-transform:uppercase; margin-bottom:6px;}
-  .apibase-box input{width:100%; background:var(--panel-alt); border:1px solid var(--line-strong); color:var(--white); font-family:var(--mono); font-size:13px; padding:9px 12px; border-radius:6px;}
-  .apibase-box input:focus{outline:none; border-color:var(--blue);}
-  .apibase-status{font-family:var(--mono); font-size:10px; margin-top:6px;}
-  .apibase-status.ok{color:var(--green);}
-  .apibase-status.bad{color:var(--red);}
-  .err-banner{background:var(--red-dim); border:1px solid var(--red); color:var(--red); font-family:var(--mono); font-size:11px; padding:9px 12px; border-radius:7px; margin-bottom:14px;}
-  .award-row{display:flex; gap:6px; align-items:center; margin-top:8px;}
-  .award-row input{width:60px; background:var(--panel-alt); border:1px solid var(--line-strong); color:var(--white); font-family:var(--mono); font-size:12px; padding:5px 8px; border-radius:5px;}
-</style>
-<div id="app"></div>
-
 <script>
-/* ============ CONFIG ============ */
-let apiBase = 'http://localhost:8000';
+/* ============ CONFIG & PROTOCOL SETUP ============ */
+// 1. Detect if running locally or on Render
+const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+// 2. Set backend host (Replace 'blackout-backend.onrender.com' with your actual Render service URL)
+const BACKEND_HOST = isLocal 
+  ? 'localhost:8000' 
+  : 'blackout-backend.onrender.com';
+
+// 3. Set API base URL dynamically (http vs https)
+const httpProtocol = isLocal ? 'http:' : 'https:';
+let apiBase = `${httpProtocol}//${BACKEND_HOST}`;
+
 let ws = null;
 let connStatus = 'disconnected'; // connecting | connected | disconnected
 
@@ -249,6 +28,7 @@ const STAGES = [
   {id:'backup', name:'Backup deletion attempt', cat:'impact'},
   {id:'ransomware', name:'Ransomware deployed', cat:'impact'},
 ];
+
 const BLUE_ACTIONS = [
   {id:'disable_account', label:'Disable account', sec:15, cont:-5},
   {id:'rotate_creds', label:'Rotate credentials', sec:20, cont:-10},
@@ -320,7 +100,10 @@ async function checkHealth(){
 
 function connectWS(){
   try{
-    const wsUrl = apiBase.replace(/^http/, 'ws') + '/ws';
+    // Securely route ws:// for http and wss:// for https
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${wsProtocol}//${BACKEND_HOST}/ws`;
+    
     connStatus = 'connecting';
     ws = new WebSocket(wsUrl);
     ws.onopen = ()=>{ connStatus = 'connected'; connError = null; renderConnBadgeOnly(); };
@@ -343,7 +126,7 @@ async function refreshAll(){
 
     data.scoreboard = await apiFetch('/scoreboard');
     data.injects = await apiFetch('/injects');
-    data.alerts = await apiFetch('/alerts');   // blue: own team only (server-scoped). white/red: all teams.
+    data.alerts = await apiFetch('/alerts');
 
     if(role === 'blue'){
       data.myActions = await apiFetch('/actions/mine');
@@ -1026,7 +809,6 @@ function renderBlue(){
         <div class="panel-head"><h2>Incoming injects <span class="n">(${data.injects.length})</span></h2></div>
         ${data.injects.length === 0 ? '<div class="empty">No injects yet</div>' :
           data.injects.map(inj=>{
-            const answered = false; // server enforces one-per-team; UI optimistically allows retry on refresh
             return `
             <div class="inject-card">
               <div class="title">${inj.title}</div>
@@ -1178,5 +960,3 @@ function attachLearningModalEvents(){
 /* ============ INIT ============ */
 render();
 </script>
-</body>
-</html>
