@@ -45,4 +45,9 @@ async def ws_endpoint(websocket: WebSocket):
             # Keep socket open
             await websocket.receive_text()
     except WebSocketDisconnect:
+        pass
+    finally:
+        # Always drop the connection from the manager, even on abnormal
+        # errors (not just a clean WebSocketDisconnect) so it isn't left
+        # registered as active forever.
         manager.disconnect(websocket)

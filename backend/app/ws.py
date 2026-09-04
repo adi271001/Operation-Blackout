@@ -16,7 +16,10 @@ class ConnectionManager:
 
     async def broadcast(self, message: dict):
         dead = []
-        for ws in self.active:
+        # Iterate a snapshot: connect()/disconnect() can mutate self.active
+        # while we're awaiting send_json() below, which would otherwise skip
+        # entries in (or corrupt) an in-progress iteration over the live list.
+        for ws in list(self.active):
             try:
                 await ws.send_json(message)
             except Exception:
